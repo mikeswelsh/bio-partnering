@@ -36,7 +36,16 @@
   .replay { position: fixed; right: 24px; bottom: 20px; font: 600 11px/1 'Panchang', sans-serif;
     letter-spacing: .14em; text-transform: uppercase; color: rgba(244,239,233,.45);
     background: none; border: 0; cursor: pointer; padding: 10px; opacity: 0; transition: opacity 1s, color .2s; }
-  .replay.on { opacity: 1; } .replay:hover { color: #ffd9b3; }
+  .replay.on { opacity: 1; } .replay:hover, .sound:hover { color: #ffd9b3; }
+  .sound { position: fixed; left: 24px; bottom: 20px; font: 600 11px/1 'Panchang', sans-serif;
+    letter-spacing: .14em; text-transform: uppercase; color: rgba(244,239,233,.6);
+    background: none; border: 1px solid rgba(244,239,233,.25); border-radius: 999px; cursor: pointer;
+    padding: 9px 14px; display: flex; align-items: center; gap: 8px; transition: color .2s, border-color .2s; }
+  .sound svg { width: 14px; height: 14px; }
+  .sound[aria-pressed="true"] { color: #ffd9b3; border-color: rgba(255,217,179,.5); }
+  .credit { position: fixed; left: 0; right: 0; bottom: 6px; text-align: center; font: 9px/1.2 system-ui, sans-serif;
+    color: rgba(244,239,233,.22); pointer-events: auto; }
+  .credit a { color: inherit; }
   @media (max-width: 640px) { h1 { font-size: 10vw; } }
 </style>
 </head>
@@ -46,7 +55,12 @@
 <video class="bird" id="bird" src="./media/eagle.mp4" poster="" muted playsinline preload="auto" aria-hidden="true" tabindex="-1"></video>
 <img class="bird" id="still" src="./media/eagle-perched.jpg" alt="" aria-hidden="true" hidden>
 <div class="title-wrap"><h1 id="title"><span>BIO</span> <span>Partnering</span></h1></div>
+<button class="sound" id="sound" type="button" aria-pressed="false" aria-label="Turn sound on">
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6 9H2v6h4l5 4V5z"/><path id="wave" d="M15.5 8.5a5 5 0 0 1 0 7M19 5a10 10 0 0 1 0 14" opacity=".35"/><path id="x" d="m16 9 6 6m0-6-6 6"/></svg>
+  <span id="soundLabel">Sound</span>
+</button>
 <button class="replay" id="replay" type="button">Replay</button>
+<p class="credit">Hawk call: <a href="https://commons.wikimedia.org/wiki/File:Buteo_jamaicensis_-_Red-tailed_Hawk_XC71575.mp3" target="_blank" rel="noopener">Jonathon Jongsma</a>, <a href="https://creativecommons.org/licenses/by-sa/3.0/" target="_blank" rel="noopener">CC BY-SA 3.0</a></p>
 <script>
 (() => {
   const vid = document.getElementById('bird'), still = document.getElementById('still');
@@ -88,6 +102,15 @@
     if (vid.readyState >= 3) start(); else vid.addEventListener('canplaythrough', start, { once: true });
     setTimeout(() => { if (!shown) { shown = true; showTitle(); } }, 6000);
     replay.addEventListener('click', () => { replay.classList.remove('on'); vid.currentTime = 0; vid.play(); });
+    const sound = document.getElementById('sound'), wave = document.getElementById('wave'), x = document.getElementById('x');
+    sound.addEventListener('click', () => {
+      const on = vid.muted;            // turning sound on
+      vid.muted = !on; sound.setAttribute('aria-pressed', on);
+      sound.setAttribute('aria-label', on ? 'Turn sound off' : 'Turn sound on');
+      wave.setAttribute('opacity', on ? '1' : '.35'); x.style.display = on ? 'none' : '';
+      if (on) { vid.hidden = false; still.hidden = true; vid.classList.add('on');
+        replay.classList.remove('on'); vid.currentTime = 0; vid.play(); }
+    });
   }
 
   // drifting warm motes for atmosphere
