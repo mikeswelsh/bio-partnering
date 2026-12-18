@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#000000">
+<title>BIO Partnering</title>
+<meta name="description" content="BIO Partnering">
+<link rel="preconnect" href="https://api.fontshare.com">
+<link href="https://api.fontshare.com/v2/css?f[]=panchang@700,800&display=swap" rel="stylesheet">
+<style>
+  :root { --ember: #ff4a1c; --glow: #ffb36b; }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { height: 100%; background: #000; color: #f4efe9; overflow: hidden; }
+  body { font-family: 'Panchang', system-ui, sans-serif; }
+  #stage { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+  .vignette { position: fixed; inset: 0; pointer-events: none;
+    background: radial-gradient(ellipse at 50% 45%, transparent 35%, rgba(0,0,0,.85) 100%); }
+  main { position: fixed; inset: 0; display: flex; flex-direction: column;
+    justify-content: flex-end; align-items: center; padding: 0 4vw 9vh; pointer-events: none; }
+  h1 { font-weight: 800; text-transform: uppercase; letter-spacing: -0.02em; line-height: .9;
+    font-size: min(8.6vw, 15vh, 10rem); text-align: center; white-space: nowrap;
+    background: linear-gradient(180deg, #fff6ee 0%, #ffd2a8 55%, #ff7a45 100%);
+    -webkit-background-clip: text; background-clip: text; color: transparent;
+    opacity: 0; transform: translateY(24px);
+    animation: rise 1.8s cubic-bezier(.2,.7,.1,1) 1.1s forwards; }
+  .title-wrap { filter: drop-shadow(0 0 28px rgba(255, 90, 30, .4)); }
+  h1 span { display: block; }
+  @keyframes rise { to { opacity: 1; transform: none; } }
+  @media (max-width: 640px) {
+    h1 { font-size: 9vw; }
+    main { padding-bottom: 12vh; }
+  }
+  @media (prefers-reduced-motion: reduce) { h1 { animation: none; opacity: 1; transform: none; } }
+</style>
+</head>
+<body>
+<canvas id="stage" aria-hidden="true"></canvas>
+<div class="vignette"></div>
+<main>
+  <div class="title-wrap"><h1><span>BIO</span> <span>Partnering</span></h1></div>
+</main>
+<script>
+(() => {
+  const c = document.getElementById('stage');
+  const ctx = c.getContext('2d');
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let W, H, dpr, cx, cy, R, len;
+  const sparks = [];
+  const mouse = { x: 0, y: 0, tx: 0, ty: 0 };
+
+  function size() {
+    dpr = Math.min(devicePixelRatio || 1, 2);
+    W = innerWidth; H = innerHeight;
+    c.width = W * dpr; c.height = H * dpr;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    cx = W / 2; cy = H * (W < 640 ? 0.38 : 0.34);
+    R = Math.min(W * 0.16, H * 0.16, 170);
+    len = Math.min(H * (W < 640 ? 0.6 : 0.5), W * 1.1);
+  }
+  addEventListener('resize', size); size();
+  addEventListener('pointermove', e => { mouse.tx = (e.clientX / W - .5); mouse.ty = (e.clientY / H - .5); });
+
+  const N = 64; // base pairs
+  const start = performance.now();
+
+  function spark(x, y) {
+    sparks.push({ x, y, vx: (Math.random() - .5) * .6, vy: -(.4 + Math.random() * 1.2),
+      life: 1, decay: .004 + Math.random() * .01, r: .6 + Math.random() * 1.8 });
+  }
+
+  function frame(now) {
+    const t = (now - start) / 1000;
+    mouse.x += (mouse.tx - mouse.x) * .04; mouse.y += (mouse.ty - mouse.y) * .04;
+    // intro: helix ignites from the bottom up over ~2.2s
+    const ignite = reduce ? 1 : Math.min(1, t / 2.2);
+    const ease = 1 - Math.pow(1 - ignite, 3);
+
+    ctx.globalCompositeOperation = 'source-over';
+    ctx.fillStyle = reduce ? '#000' : 'rgba(0,0,0,0.28)';
+    ctx.fillRect(0, 0, W, H);
+
+    // ember core glow
+    const g = ctx.createRadialGradient(cx, cy, 0, cx, cy, len * .7);
+    g.addColorStop(0, `rgba(255,80,25,${.16 * ease})`);
+    g.addColorStop(.5, `rgba(120,20,5,${.08 * ease})`);
+    g.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+
+    ctx.globalCompositeOperation = 'lighter';
+    const spin = t * .7 + mouse.x * 2;
+    const tilt = -0.32 + mouse.y * .3;   // lean of the helix
+    const pts = [];
+    for (let i = 0; i < N; i++) {
+      const u = i / (N - 1);
+      if (u > ease) break;
+      const y = (u - .5) * len;
+      // flare outward toward top like opening wings
+      const flare = 1 + Math.pow(Math.max(0, .5 - u), 2) * 2.2 + Math.sin(t * 1.3 + u * 6) * .06;
+      const a = u * Math.PI * 5.2 + spin;
+      for (let s = 0; s < 2; s++) {
+        const ang = a + s * Math.PI;
+        const x3 = Math.cos(ang) * R * flare;
+        const z = Math.sin(ang);
+        const px = cx + x3 * Math.cos(tilt) - y * Math.sin(tilt) * .35;
+        const py = cy + y + x3 * Math.sin(tilt) * .25;
+        pts.push({ px, py, z, s, i });
+      }
+    }
+    // rungs
+    for (let k = 0; k + 1 < pts.length; k += 2) {
+      const A = pts[k], B = pts[k + 1];
+      if (A.i % 2) continue;
+      const depth = (A.z + B.z) / 2;
+      ctx.strokeStyle = `rgba(255,140,70,${.08 + (depth + 1) * .06})`;
+      ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.moveTo(A.px, A.py); ctx.lineTo(B.px, B.py); ctx.stroke();
+    }
+    // nodes
+    for (const p of pts) {
+      const d = (p.z + 1) / 2; // 0 back, 1 front
+      const r = 1.2 + d * 3.2;
+      const hue = p.s ? '255,74,28' : '255,170,90';
+      const grd = ctx.createRadialGradient(p.px, p.py, 0, p.px, p.py, r * 5);
+      grd.addColorStop(0, `rgba(255,240,220,${.5 + d * .5})`);
+      grd.addColorStop(.25, `rgba(${hue},${.35 + d * .45})`);
+      grd.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.fillStyle = grd;
+      ctx.beginPath(); ctx.arc(p.px, p.py, r * 5, 0, Math.PI * 2); ctx.fill();
+      if (!reduce && Math.random() < .035 * d) spark(p.px, p.py);
+    }
+    // rising embers
+    for (let i = sparks.length - 1; i >= 0; i--) {
+      const s = sparks[i];
+      s.x += s.vx + Math.sin(t * 2 + s.y * .02) * .25; s.y += s.vy; s.vy *= .995;
+      s.life -= s.decay;
+      if (s.life <= 0) { sparks.splice(i, 1); continue; }
+      ctx.fillStyle = `rgba(255,${120 + s.life * 100 | 0},60,${s.life * .9})`;
+      ctx.beginPath(); ctx.arc(s.x, s.y, s.r * s.life, 0, Math.PI * 2); ctx.fill();
+    }
+    if (!reduce) requestAnimationFrame(frame);
+  }
+  ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, H);
+  requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>
